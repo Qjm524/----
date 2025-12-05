@@ -1,0 +1,14 @@
+2025-12-04 09:51:53,952 - __main__ - INFO - 开始爬取关键词: 科技
+2025-12-04 09:51:56,799 - pyppeteer.chromium_downloader - INFO - Starting Chromium download.
+2025-12-04 09:52:30,958 - __main__ - ERROR - 爬取失败 (重试 1/3): Chromium downloadable not found at https://storage.googleapis.com/chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip: Received <?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip</Details></Error>.
+
+2025-12-04 09:52:33,062 - pyppeteer.chromium_downloader - INFO - Starting Chromium download.
+2025-12-04 09:52:55,539 - __main__ - ERROR - 爬取失败 (重试 2/3): Chromium downloadable not found at https://storage.googleapis.com/chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip: Received <?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip</Details></Error>.
+
+2025-12-04 09:52:57,888 - pyppeteer.chromium_downloader - INFO - Starting Chromium download.
+2025-12-04 09:53:20,195 - __main__ - ERROR - 爬取失败 (重试 3/3): Chromium downloadable not found at https://storage.googleapis.com/chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip: Received <?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip</Details></Error>.
+
+2025-12-04 09:53:20,196 - __main__ - ERROR - 最大重试次数已达，爬取失败: Chromium downloadable not found at https://storage.googleapis.com/chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip: Received <?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip</Details></Error>.
+
+2025-12-04 09:53:20,201 - __main__ - ERROR - 爬取失败: Chromium downloadable not found at https://storage.googleapis.com/chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip: Received <?xml version='1.0' encoding='UTF-8'?><Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Details>No such object: chromium-browser-snapshots/Win_x64/1181205/chrome-win.zip</Details></Error>.
+

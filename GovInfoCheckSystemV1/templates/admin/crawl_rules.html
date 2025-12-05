@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>采集规则库 - 后台管理</title>
+  <link rel="stylesheet" href="https://cdn.staticfile.net/layui/2.9.8/css/layui.css">
+  <style>
+    .container { padding: 20px; }
+    .form-inline .layui-input { width: 100%; }
+    .headers-textarea { font-family: Consolas, Menlo, Monaco, monospace; }
+    /* 新增规则按钮样式 */
+    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+    #btn-add-rule.layui-btn { background-color: #00CDA5; border-color: #00CDA5; color: #fff; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+    #btn-add-rule.layui-btn:hover { filter: brightness(0.95); }
+    #btn-add-rule .layui-icon { margin-right: 6px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="layui-layout layui-layout-admin">
+    <div class="layui-header">
+      <div class="layui-logo">后台管理</div>
+      <ul class="layui-nav layui-layout-left">
+        <li class="layui-nav-item"><a href="{{ url_for('main.admin') }}">控制台</a></li>
+      </ul>
+      <ul class="layui-nav layui-layout-right">
+        <li class="layui-nav-item"><a href="{{ url_for('main.logout') }}">退出</a></li>
+      </ul>
+    </div>
+
+    <div class="layui-side layui-bg-black">
+      <div class="layui-side-scroll">
+        <ul class="layui-nav layui-nav-tree">
+          <li class="layui-nav-item"><a href="{{ url_for('main.crawl_management') }}"><i class="layui-icon"></i> 数据采集管理</a></li>
+          <li class="layui-nav-item"><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+          <li class="layui-nav-item layui-this"><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="layui-body">
+      <div class="container">
+        <fieldset class="layui-elem-field">
+          <legend>采集规则库</legend>
+          <div class="layui-field-box">
+            <div class="layui-row">
+              <div class="layui-col-md12">
+                <div class="toolbar">
+                  <button class="layui-btn" id="btn-add-rule"><i class="layui-icon">&#xe654;</i> 新增规则</button>
+                </div>
+                <table class="layui-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>站点</th>
+                      <th>站点名称</th>
+                      <th>标题XPath</th>
+                      <th>内容XPath</th>
+                      <th>启用</th>
+                      <th>创建时间</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rules-tbody">
+                    {% if rules and rules|length > 0 %}
+                      {% for r in rules %}
+                        <tr data-id="{{ r.id }}" data-site="{{ r.site }}" data-site-name="{{ r.site_name }}" data-title-xpath="{{ r.title_xpath }}" data-content-xpath="{{ r.content_xpath }}" data-enabled="{{ 1 if r.enabled else 0 }}" data-headers='{{ r.request_headers|tojson }}'>
+                          <td>{{ r.id }}</td>
+                          <td>{{ r.site }}</td>
+                          <td>{{ r.site_name }}</td>
+                          <td><code>{{ r.title_xpath }}</code></td>
+                          <td><code>{{ r.content_xpath }}</code></td>
+                          <td>{{ '是' if r.enabled else '否' }}</td>
+                          <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                          <td>
+                            <button class="layui-btn layui-btn-xs" data-action="edit">编辑</button>
+                            <button class="layui-btn layui-btn-danger layui-btn-xs" data-action="delete">删除</button>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    {% else %}
+                      <tr><td colspan="8" class="layui-text-center">暂无规则</td></tr>
+                    {% endif %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="layui-footer">
+      © 采集规则库模块
+    </div>
+  </div>
+
+  <script src="https://cdn.staticfile.net/layui/2.9.8/layui.js"></script>
+  <script>
+   layui.use(['layer', 'form'], function() {
+     const layer = layui.layer;
+     const form = layui.form;
+
+     function getCsrfToken() {
+       const m = document.querySelector('meta[name="csrf-token"]');
+       return m ? m.getAttribute('content') : '';
+     }
+
+     function headersObjToJsonText(obj) {
+       try { return JSON.stringify(obj || {}, null, 2); } catch { return '{}'; }
+     }
+
+     // 兼容解析：优先 JSON，其次每行 Key: Value，最后交替两行（上一行键，下一行值）
+     function parseHeadersFlexible(text) {
+       if (!text) return {};
+       const raw = text.replace(/\r/g, '').trim();
+       if (!raw) return {};
+       // 尝试 JSON
+       try {
+         const obj = JSON.parse(raw);
+         if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj;
+       } catch (e) {}
+       // 分行处理
+       const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+       const result = {};
+       const hasColon = lines.some(l => /:\s*/.test(l));
+       if (hasColon) {
+         for (const line of lines) {
+           const m = line.match(/^([^:]+):\s*(.*)$/);
+           if (!m) continue;
+           const key = m[1].trim();
+           const value = m[2].trim();
+           if (key) result[key] = value;
+         }
+         return result;
+       }
+       // 交替两行：上一行键，下一行值
+       for (let i = 0; i < lines.length; i += 2) {
+         const key = lines[i];
+         const value = (i + 1 < lines.length) ? lines[i + 1] : '';
+         if (key) result[key] = value;
+       }
+       return result;
+     }
+
+     function openRuleDialog(initial = {}) {
+       const site_name = initial.site_name || '';
+       const domain = initial.site || '';
+       const title_xpath = initial.title_xpath || '';
+       const content_xpath = initial.content_xpath || '';
+       const enabled = initial.enabled !== undefined ? !!initial.enabled : true;
+       const headersText = headersObjToJsonText(initial.request_headers || {});
+
+       const enabledField = initial.id ? `
+             <div class=\"layui-form-item\">
+               <label class=\"layui-form-label\">启用</label>
+               <div class=\"layui-input-block\">
+                 <input type=\"checkbox\" name=\"enabled\" lay-skin=\"switch\" lay-text=\"是|否\" ${enabled ? 'checked' : ''}>
+               </div>
+             </div>` : '';
+
+       const html = `
+         <div style=\"padding:16px;\">
+           <form class=\"layui-form\" lay-filter=\"rule-form\">
+             <div class=\"layui-form-item\">
+               <label class=\"layui-form-label\">站点名称</label>
+               <div class=\"layui-input-block\">
+                 <input type=\"text\" name=\"site_name\" placeholder=\"例如：百度新闻\" autocomplete=\"off\" class=\"layui-input\" value=\"${site_name}\">
+               </div>
+             </div>
+             <div class=\"layui-form-item\">
+               <label class=\"layui-form-label\">域名标识</label>
+               <div class=\"layui-input-block\">
+                 <input type=\"text\" name=\"site\" required lay-verify=\"required\" placeholder=\"例如：baidu.com\" autocomplete=\"off\" class=\"layui-input\" value=\"${domain}\">
+               </div>
+             </div>
+             <div class=\"layui-form-item\">
+               <label class=\"layui-form-label\">标题XPath</label>
+               <div class=\"layui-input-block\">
+                 <input type=\"text\" name=\"title_xpath\" placeholder=\"例如：//h1/text()\" autocomplete=\"off\" class=\"layui-input\" value=\"${title_xpath}\">
+               </div>
+             </div>
+             <div class=\"layui-form-item\">
+               <label class=\"layui-form-label\">内容XPath</label>
+               <div class=\"layui-input-block\">
+                 <input type=\"text\" name=\"content_xpath\" placeholder=\"例如：//div[@class='content']\" autocomplete=\"off\" class=\"layui-input\" value=\"${content_xpath}\">
+               </div>
+             </div>
+             ${enabledField}
+             <div class=\"layui-form-item layui-form-text\">
+               <label class=\"layui-form-label\">Headers</label>
+               <div class=\"layui-input-block\">
+                 <textarea name=\"headers_json\" placeholder=\"支持 JSON 对象或原始报头：\n- JSON 示例：{\"User-Agent\": \"Mozilla/5.0...\"}\n- 每行 Key: Value\n- 交替两行（上一行是键，下一行是值）\" class=\"layui-textarea headers-textarea\" rows=\"12\">${headersText}</textarea>
+               </div>
+             </div>
+           </form>
+         </div>`;
+
+       const index = layer.open({
+         type: 1,
+         title: initial.id ? '编辑规则' : '新增规则',
+         area: ['720px', '720px'],
+         content: html,
+         btn: ['保存', '取消'],
+         yes: async function() {
+           const formElem = document.querySelector('form[lay-filter="rule-form"]');
+           const formData = new FormData(formElem);
+           const headersStr = (formData.get('headers_json') || '').trim();
+           const headersObj = parseHeadersFlexible(headersStr);
+           if (headersStr && Object.keys(headersObj).length === 0) {
+             layer.msg('Headers 格式不正确，请使用 JSON、每行 Key: Value 或交替两行格式');
+             return;
+           }
+           const payload = {
+             site: (formData.get('site') || '').trim(),
+             site_name: (formData.get('site_name') || '').trim(), // 添加 site_name 到 payload
+             title_xpath: formData.get('title_xpath')?.trim(),
+             content_xpath: formData.get('content_xpath')?.trim(),
+             request_headers: headersObj
+           };
+           if (initial.id) {
+             payload.enabled = formData.get('enabled') === 'on';
+           }
+           try {
+             let resp;
+             if (initial.id) {
+               resp = await fetch(`/admin/api/crawl_rules/${initial.id}`, {
+                 method: 'PUT',
+                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                 body: JSON.stringify(payload)
+               });
+             } else {
+               resp = await fetch('/admin/api/crawl_rules', {
+                 method: 'POST',
+                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                 body: JSON.stringify(payload)
+               });
+             }
+             const data = await resp.json();
+             if (!data.success) throw new Error(data.message || '保存失败');
+             layer.close(index);
+             layer.msg('保存成功');
+             window.location.reload();
+           } catch (e) {
+             layer.msg('保存失败：' + e.message);
+           }
+         }
+       });
+       form.render();
+     }
+
+     document.getElementById('btn-add-rule').addEventListener('click', function() {
+       openRuleDialog({});
+     });
+
+     document.getElementById('rules-tbody').addEventListener('click', async function(e) {
+       const btn = e.target.closest('button[data-action]');
+       if (!btn) return;
+       const tr = btn.closest('tr');
+       const id = tr.getAttribute('data-id');
+       const action = btn.getAttribute('data-action');
+       if (action === 'edit') {
+         const initial = {
+           id,
+           site: tr.getAttribute('data-site'),
+           site_name: tr.getAttribute('data-site-name'), // 从 data attribute 获取 site_name
+           title_xpath: tr.getAttribute('data-title-xpath'),
+           content_xpath: tr.getAttribute('data-content-xpath'),
+           enabled: tr.getAttribute('data-enabled') === '1',
+           request_headers: JSON.parse(tr.getAttribute('data-headers') || '{}')
+         };
+         openRuleDialog(initial);
+       } else if (action === 'delete') {
+         layer.confirm('确认删除该规则？', async function(index) {
+           try {
+             const resp = await fetch(`/admin/api/crawl_rules/${id}`, { method: 'DELETE', headers: { 'X-CSRFToken': getCsrfToken() } });
+             const data = await resp.json();
+             if (!data.success) throw new Error(data.message || '删除失败');
+             layer.msg('删除成功');
+             window.location.reload();
+           } catch (e) {
+             layer.msg('删除失败：' + e.message);
+           } finally {
+             layer.close(index);
+           }
+         });
+       }
+     });
+   });
+  </script>
+</body>
+</html>

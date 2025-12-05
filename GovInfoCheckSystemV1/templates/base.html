@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}舆情信息核查系统{% endblock %}</title>
+    
+    <!-- 引入layui样式 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='layui/css/layui.css') }}">
+    
+    <!-- 自定义样式 -->
+    <style>
+        :root {
+            --primary-color: #0f1b33; /* 商务深蓝 */
+            --secondary-color: #1a2a4a; /* 次级深蓝 */
+            --accent-color: #1E9FFF; /* 亮蓝强调色 */
+            --text-color: #333333;
+            --bg-color: #f5f7fa; /* 浅灰背景 */
+            --header-height: 64px;
+        }
+        
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        
+        .header {
+            height: var(--header-height);
+            background-color: var(--primary-color);
+            color: white;
+            line-height: var(--header-height);
+            padding: 0 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .header h1::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 24px;
+            background-color: var(--accent-color);
+            margin-right: 12px;
+            border-radius: 2px;
+        }
+
+        .header nav {
+            display: flex;
+            align-items: center;
+        }
+
+        .header nav a {
+            color: rgba(255, 255, 255, 0.85);
+            margin-left: 30px;
+            text-decoration: none;
+            font-size: 15px;
+            transition: all 0.3s;
+            position: relative;
+            padding: 5px 0;
+        }
+
+        .header nav a:hover, .header nav a.active {
+            color: #fff;
+        }
+        
+        .header nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--accent-color);
+            transition: width 0.3s;
+        }
+        
+        .header nav a:hover::after {
+            width: 100%;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1400px;
+            margin: 30px auto;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            color: #888;
+            font-size: 14px;
+            margin-top: 60px;
+            border-top: 1px solid #e8e8e8;
+            background-color: #fff;
+        }
+        
+        /* Layui 覆盖样式 */
+        .layui-card {
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: none;
+            margin-bottom: 20px;
+        }
+        
+        .layui-card-header {
+            border-bottom: 1px solid #f0f0f0;
+            font-weight: 600;
+            font-size: 16px;
+            height: 50px;
+            line-height: 50px;
+        }
+        
+        .layui-btn-primary {
+            border-color: #d9d9d9;
+        }
+        
+        .layui-btn {
+            border-radius: 4px;
+        }
+    </style>
+    
+    {% block css %}{% endblock %}
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <h1>政企智能舆情分析报系统</h1>
+        <nav>
+            <a href="{{ url_for('main.index') }}" class="{{ 'active' if request.endpoint == 'main.index' else '' }}">首页</a>
+            <a href="{{ url_for('main.posts') }}" class="{{ 'active' if request.endpoint == 'main.posts' else '' }}">舆情列表</a>
+            <a href="{{ url_for('main.search') }}" class="{{ 'active' if request.endpoint == 'main.search' else '' }}">舆情搜索</a>
+            {% if current_user.is_authenticated %}
+                {% if current_user.is_administrator() %}
+                    <a href="{{ url_for('main.admin') }}" class="{{ 'active' if 'admin' in request.endpoint else '' }}">后台管理</a>
+                {% endif %}
+                <span style="color: rgba(255,255,255,0.6); margin-left: 30px; font-size: 14px;">|</span>
+                <span style="color: white; margin-left: 20px; font-size: 14px;"><i class="layui-icon layui-icon-username" style="margin-right: 5px;"></i>{{ current_user.username }}</span>
+                <a href="{{ url_for('main.logout') }}">退出</a>
+            {% else %}
+                <a href="{{ url_for('main.login') }}">登录</a>
+            {% endif %}
+        </nav>
+    </div>
+    
+    <!-- 内容区域 -->
+    <div class="container">
+        {% block content %}{% endblock %}
+    </div>
+    
+    <!-- 底部 -->
+    <div class="footer">
+        舆情信息核查系统 &copy; 2025
+    </div>
+    
+    <!-- 引入layui脚本 -->
+    <script src="{{ url_for('static', filename='layui/layui.js') }}"></script>
+    
+    <!-- CSRF令牌配置 -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+        // 设置全局AJAX请求头，包含CSRF令牌
+        layui.use('jquery', function() {
+            var $ = layui.jquery;
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRFToken': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
+        });
+    </script>
+    
+    {% block js %}{% endblock %}
+</body>
+</html>

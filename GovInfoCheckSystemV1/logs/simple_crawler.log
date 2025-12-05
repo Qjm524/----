@@ -1,0 +1,37 @@
+2025-12-04 09:49:15,051 - __main__ - INFO - 开始爬取关键词: 科技
+2025-12-04 09:49:17,592 - __main__ - INFO - 成功获取响应: https://so.ifeng.com/?q=%E7%A7%91%E6%8A%80&c=1
+2025-12-04 09:49:17,593 - __main__ - INFO - HTML响应已保存到simple_debug_response.html文件
+2025-12-04 09:49:17,593 - __main__ - INFO - 尝试提取所有JavaScript变量...
+2025-12-04 09:49:17,593 - __main__ - INFO - 找到变量: bj_config
+2025-12-04 09:49:17,593 - __main__ - ERROR - 解析变量 bj_config 失败: Expecting property name enclosed in double quotes: line 2 column 13 (char 14)
+2025-12-04 09:49:17,594 - __main__ - INFO - 找到变量: BJ_REPORT
+2025-12-04 09:49:17,594 - __main__ - ERROR - 解析变量 BJ_REPORT 失败: Expecting property name enclosed in double quotes: line 2 column 17 (char 18)
+2025-12-04 09:49:17,594 - __main__ - INFO - 找到变量: tryJs
+2025-12-04 09:49:17,594 - __main__ - INFO - 变量 tryJs 包含键: []
+2025-12-04 09:49:17,594 - __main__ - INFO - 找到变量: allData
+2025-12-04 09:49:17,594 - __main__ - INFO - 变量 allData 包含键: ['adHead', 'adBody', 'nav', 'feedAd', 'footer', 'params', '__nd__', '__cd__']
+2025-12-04 09:49:17,595 - __main__ - INFO - 
+尝试直接查找新闻HTML结构...
+2025-12-04 09:49:17,601 - __main__ - INFO - 
+尝试查找其他可能的新闻模式...
+2025-12-04 09:49:17,602 - __main__ - INFO - 找到 0 个标题
+2025-12-04 09:49:17,602 - __main__ - INFO - 解析完成，共获取 0 条新闻
+2025-12-04 09:49:17,602 - __main__ - INFO - 总共获取到 0 条新闻
+2025-12-05 10:33:22,008 - simple_crawler - INFO - 开始爬取关键词: 科技
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 成功获取响应: https://so.ifeng.com/?q=%E7%A7%91%E6%8A%80&c=1
+2025-12-05 10:33:25,420 - simple_crawler - INFO - HTML响应已保存到simple_debug_response.html文件
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 尝试提取所有JavaScript变量...
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 找到变量: bj_config
+2025-12-05 10:33:25,420 - simple_crawler - ERROR - 解析变量 bj_config 失败: Expecting property name enclosed in double quotes: line 2 column 13 (char 14)
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 找到变量: BJ_REPORT
+2025-12-05 10:33:25,420 - simple_crawler - ERROR - 解析变量 BJ_REPORT 失败: Expecting property name enclosed in double quotes: line 2 column 17 (char 18)
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 找到变量: tryJs
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 变量 tryJs 包含键: []
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 找到变量: allData
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 变量 allData 包含键: ['adHead', 'adBody', 'nav', 'feedAd', 'footer', 'params', '__nd__', '__cd__']
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 
+尝试直接查找新闻HTML结构...
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 
+尝试查找其他可能的新闻模式...
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 找到 0 个标题
+2025-12-05 10:33:25,420 - simple_crawler - INFO - 解析完成，共获取 0 条新闻

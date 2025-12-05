@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ post.title }} - 舆情信息核查系统{% endblock %}
+
+{% block content %}
+<div class="layui-card">
+    <div class="layui-card-header">
+        <h2>{{ post.title }}</h2>
+    </div>
+    <div class="layui-card-body">
+        <div class="layui-elem-quote">
+            <p>来源：{{ post.source }}</p>
+            <p>发布时间：{{ post.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+            <p>状态：
+                <span class="layui-badge {{ 'layui-bg-orange' if post.status == 0 else 'layui-bg-green' if post.status == 1 else 'layui-bg-red' }}">
+                    {{ '待审核' if post.status == 0 else '已审核' if post.status == 1 else '已删除' }}
+                </span>
+            </p>
+        </div>
+        
+        <div class="post-content">
+            <p>{{ post.content }}</p>
+        </div>
+        
+        <div class="layui-divider"></div>
+        
+        <div class="post-actions">
+            <a href="#" class="layui-btn layui-btn-normal">编辑</a>
+            <a href="#" class="layui-btn layui-btn-danger">删除</a>
+            <a href="{{ url_for('main.posts') }}" class="layui-btn">返回列表</a>
+        </div>
+    </div>
+</div>
+
+<!-- 评论区域 -->
+<div class="layui-card" style="margin-top: 20px;">
+    <div class="layui-card-header">
+        <h3>评论列表</h3>
+    </div>
+    <div class="layui-card-body">
+        {% if post.comments %}
+        <ul class="layui-timeline">
+            {% for comment in post.comments %}
+            <li class="layui-timeline-item">
+                <i class="layui-icon layui-timeline-axis"></i>
+                <div class="layui-timeline-content layui-text">
+                    <h3 class="layui-timeline-title">{{ comment.author }}</h3>
+                    <p>{{ comment.content }}</p>
+                    <p class="layui-timeline-time">
+                        <span>{{ comment.publish_time.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+                        <span class="layui-badge {{ 'layui-bg-green' if comment.sentiment == 1 else 'layui-bg-red' if comment.sentiment == -1 else 'layui-bg-blue' }}">
+                            {{ '正面' if comment.sentiment == 1 else '负面' if comment.sentiment == -1 else '中性' }}
+                        </span>
+                    </p>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <div class="layui-elem-quote">暂无评论</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

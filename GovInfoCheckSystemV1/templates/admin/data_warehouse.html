@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}数据仓库 - 舆情信息核查系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container { display: flex; height: calc(100vh - 120px); }
+    .admin-sidebar { width: 200px; background-color: #393D49; color: white; overflow-y: auto; }
+    .admin-content { flex: 1; padding: 20px; overflow-y: auto; background-color: #f2f2f2; }
+    .sidebar-menu { padding: 0; margin: 0; list-style: none; }
+    .sidebar-menu li { position: relative; }
+    .sidebar-menu a { display: block; padding: 15px 20px; color: white; text-decoration: none; border-bottom: 1px solid #4e5465; }
+    .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #009688; }
+
+    .content-box { background-color: white; padding: 20px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .toolbar { margin-bottom: 15px; display: flex; gap: 10px; align-items: center; }
+    .warehouse-table { width: 100%; }
+    .cover-img { width: 80px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #eee; }
+    .nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.crawl_management') }}"><i class="layui-icon"></i> 数据采集管理</a></li>
+            <li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+            <li><a href="{{ url_for('main.user_management') }}"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.role_management') }}"><i class="layui-icon"></i> 角色管理</a></li>
+            <li><a href="{{ url_for('main.system_settings') }}"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}" class="active"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="{{ url_for('main.logout') }}"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <div class="content-box">
+            <h3>数据仓库（深度采集结果）</h3>
+            <div class="toolbar">
+                <button class="layui-btn layui-btn-sm" id="refresh-btn"><i class="layui-icon"></i> 刷新</button>
+                <button class="layui-btn layui-btn-sm layui-btn-warm" id="detail-crawl-selected-btn"><i class="layui-icon">&#xe60a;</i> 详细内容采集（选中）</button>
+                <button class="layui-btn layui-btn-sm layui-btn-danger" id="delete-selected-btn"><i class="layui-icon"></i> 删除选中</button>
+                <span>共 {{ pagination.total if pagination else items|length }} 条</span>
+            </div>
+
+            <table class="layui-table warehouse-table" lay-filter="warehouse-table">
+                <thead>
+                    <tr>
+                        <th style="width:40px;"><input type="checkbox" id="select-all"></th>
+                        <th style="width:60px;">序号</th>
+                        <th style="width:90px;">封面</th>
+                        <th>标题</th>
+                        <th>采集时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if items %}
+                        {% for item in items %}
+                        <tr data-id="{{ item.id }}" data-crawl-id="{{ item.crawl_data.id if item.crawl_data else '' }}" data-source-url="{{ item.crawl_data.source_url if item.crawl_data and item.crawl_data.source_url else '' }}">
+                            <td><input type="checkbox" class="row-select"></td>
+-                            <td>{{ loop.index }}</td>
++                            <td>{{ ((pagination.page - 1) * pagination.per_page + loop.index) if pagination else loop.index }}</td>
+                            <td>
+                                {% if item.crawl_data and item.crawl_data.cover_image %}
+                                    <img class="cover-img" src="{{ item.crawl_data.cover_image }}" alt="封面">
+                                {% else %}
+                                    <span class="layui-badge layui-bg-gray">无</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="nowrap"><strong>{{ item.crawl_data.title if item.crawl_data else '（无标题）' }}</strong></div>
+                                <div class="full-content" style="display:none;">{{ item.full_content | e }}</div>
+                            </td>
+                            <td>{{ item.crawled_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>
+                                <button class="layui-btn layui-btn-xs view-content-btn"><i class="layui-icon"></i> 查看全文</button>
+                                <button class="layui-btn layui-btn-xs layui-btn-primary detail-crawl-btn"><i class="layui-icon">&#xe60a;</i> 详细采集</button>
+                                <button class="layui-btn layui-btn-xs layui-btn-normal save-post-btn"><i class="layui-icon"></i> 存为帖子</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="6"><div class="layui-elem-quote">暂无深度采集数据</div></td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+            
+            <!-- 分页控件 -->
+            {% if pagination %}
+            <div class="layui-box layui-laypage layui-laypage-default" style="margin-top: 10px;">
+                {% if pagination.has_prev %}
+                <a href="{{ url_for('main.data_warehouse', page=pagination.prev_num) }}" class="layui-laypage-prev">&lt;上一页</a>
+                {% endif %}
+                
+                {% for page_num in pagination.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                        <span class="layui-laypage-curr"><em class="layui-laypage-em"></em><em>{{ page_num }}</em></span>
+                        {% else %}
+                        <a href="{{ url_for('main.data_warehouse', page=page_num) }}">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                    <span class="layui-laypage-spr">…</span>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if pagination.has_next %}
+                <a href="{{ url_for('main.data_warehouse', page=pagination.next_num) }}" class="layui-laypage-next">下一页&gt;</a>
+                {% endif %}
+                <span class="layui-laypage-count">共 {{ pagination.total }} 条</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+layui.use(['layer', 'jquery'], function(){
+    var layer = layui.layer;
+    var $ = layui.jquery;
+
+    // 全选/取消全选
+    $('#select-all').on('change', function(){
+        var checked = $(this).is(':checked');
+        $('.row-select').prop('checked', checked);
+    });
+
+    // 刷新页面
+    $('#refresh-btn').on('click', function(){
+        location.reload();
+    });
+
+    // 查看全文
+    $('.view-content-btn').on('click', function(){
+        var $tr = $(this).closest('tr');
+        var url = $tr.data('source-url');
+        if(url){
+            window.open(url, '_blank');
+            return;
+        }
+        var title = $tr.find('strong').text();
+        var fullContent = $tr.find('.full-content').text();
+        layer.open({
+            type: 1,
+            title: '查看全文 - ' + title,
+            area: ['800px', '600px'],
+            content: '<div style="padding:15px; overflow:auto; white-space: pre-wrap;">' + (fullContent || '暂无全文内容') + '</div>'
+        });
+    });
+
+    // 详细采集（单条）
+    $('.detail-crawl-btn').on('click', function(){
+        var $tr = $(this).closest('tr');
+        var crawlDataId = $tr.data('crawl-id');
+        if(!crawlDataId){
+            layer.msg('该记录缺少来源URL或采集数据ID，无法详细采集', {icon: 5});
+            return;
+        }
+        layer.msg('正在采集中...', {icon: 16, shade: 0.2, time: 1000});
+        $.ajax({
+            url: '{{ url_for('main.api_deep_crawl_detail') }}',
+            type: 'POST',
+            data: { 'data_ids[]': [crawlDataId] },
+            traditional: true,
+            success: function(res){
+                if(res && res.success){
+                    layer.msg('采集完成：成功 ' + (res.stats ? res.stats.success : 1) + ' 条', {icon: 6});
+                    setTimeout(function(){ location.reload(); }, 800);
+                }else{
+                    layer.msg((res && res.message) ? res.message : '采集失败', {icon: 5});
+                }
+            },
+            error: function(){
+                layer.msg('网络错误，请稍后重试', {icon: 5});
+            }
+        });
+    });
+
+    // 详细采集（选中批量）
+    $('#detail-crawl-selected-btn').on('click', function(){
+        var ids = [];
+        $('.row-select:checked').each(function(){
+            var crawlId = $(this).closest('tr').data('crawl-id');
+            if(crawlId){ ids.push(crawlId); }
+        });
+        if(ids.length === 0){
+            layer.msg('请先勾选需要详细采集的记录', {icon: 5});
+            return;
+        }
+        layer.confirm('确认对选中的 ' + ids.length + ' 条记录进行详细内容采集？', {icon: 3, title:'提示'}, function(index){
+            layer.close(index);
+            $.ajax({
+                url: '{{ url_for('main.api_deep_crawl_detail') }}',
+                type: 'POST',
+                data: { 'data_ids[]': ids },
+                traditional: true,
+                success: function(res){
+                    if(res && res.success){
+                        layer.msg('采集完成：成功 ' + (res.stats ? res.stats.success : ids.length) + ' 条', {icon: 6});
+                        setTimeout(function(){ location.reload(); }, 1000);
+                    }else{
+                        layer.msg((res && res.message) ? res.message : '采集失败', {icon: 5});
+                    }
+                },
+                error: function(){
+                    layer.msg('网络错误，请稍后重试', {icon: 5});
+                }
+            });
+        });
+    });
+
+    // 删除选中
+    $('#delete-selected-btn').on('click', function(){
+        var ids = [];
+        $('.row-select:checked').each(function(){
+            var deepId = parseInt($(this).closest('tr').data('id'), 10);
+            if(!isNaN(deepId)){
+                ids.push(deepId);
+            }
+        });
+        if(ids.length === 0){
+            layer.msg('请先勾选需要删除的记录', {icon: 5});
+            return;
+        }
+        layer.confirm('确认删除选中的 ' + ids.length + ' 条记录？', {icon: 3, title:'提示'}, function(index){
+            layer.close(index);
+            $.ajax({
+                url: '{{ url_for('main.api_deep_crawl_delete') }}',
+                type: 'POST',
+                data: { 'ids[]': ids },
+                traditional: true,
+                success: function(res){
+                    if(res.success){
+                        layer.msg(res.message || '删除成功', {icon: 6});
+                        setTimeout(function(){ location.reload(); }, 800);
+                    }else{
+                        layer.msg(res.message || '删除失败', {icon: 5});
+                    }
+                },
+                error: function(){
+                    layer.msg('网络错误，请稍后重试', {icon: 5});
+                }
+            });
+        });
+    });
+
+    // 存为帖子
+    $('.save-post-btn').on('click', function(){
+        var $tr = $(this).closest('tr');
+        var crawlDataId = $tr.data('crawl-id');
+        if(!crawlDataId){
+            layer.msg('该记录缺少关联的采集数据ID，无法存为帖子', {icon: 5});
+            return;
+        }
+        $.ajax({
+            url: '{{ url_for('main.api_save_data') }}',
+            type: 'POST',
+            data: { 'data_ids[]': [crawlDataId] },
+            traditional: true,
+            success: function(res){
+                if(res.success){
+                    layer.msg(res.message, {icon: 6});
+                }else{
+                    layer.msg(res.message || '操作失败', {icon: 5});
+                }
+            },
+            error: function(){
+                layer.msg('网络错误，请稍后重试', {icon: 5});
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

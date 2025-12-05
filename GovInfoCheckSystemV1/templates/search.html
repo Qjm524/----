@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}搜索 - 舆情信息核查系统{% endblock %}
+
+{% block content %}
+<div class="layui-container">
+    <div class="layui-row">
+        <div class="layui-col-md8 layui-col-md-offset2">
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    <h2>舆情信息搜索</h2>
+                </div>
+                <div class="layui-card-body">
+                    <form method="post" action="{{ url_for('main.search') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">搜索关键词</label>
+                            <div class="layui-input-block">
+                                <input type="text" name="keyword" placeholder="请输入要搜索的关键词" class="layui-input" required>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <div class="layui-input-block">
+                                <button class="layui-btn" type="submit">开始搜索</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    layui.use('form', function() {
+        var form = layui.form;
+        form.render();
+    });
+</script>
+{% endblock %}

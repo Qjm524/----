@@ -1,0 +1,365 @@
+{% extends 'base.html' %}
+
+{% block title %}用户管理 - 政企智能舆情分析报告生成智能体应用系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .admin-sidebar {
+        width: 200px;
+        background-color: #393D49;
+        color: white;
+        overflow-y: auto;
+    }
+    .admin-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #f2f2f2;
+    }
+    .sidebar-menu {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .sidebar-menu li {
+        position: relative;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 15px 20px;
+        color: white;
+        text-decoration: none;
+        border-bottom: 1px solid #4e5465;
+    }
+    .sidebar-menu a:hover,
+    .sidebar-menu a.active {
+        background-color: #009688;
+    }
+    .layui-card {
+        margin-bottom: 20px;
+    }
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.user_management') }}" class="active"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.role_management') }}"><i class="layui-icon"></i> 角色管理</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="{{ url_for('main.system_settings') }}"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="{{ url_for('main.logout') }}"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <div class="layui-card">
+            <div class="layui-card-header">
+                <h3>用户管理</h3>
+            </div>
+            <div class="layui-card-body">
+                <!-- 操作按钮 -->
+                <div style="margin-bottom: 20px;">
+                    <button class="layui-btn layui-btn-primary" id="add-user-btn">
+                        <i class="layui-icon"></i> 添加用户
+                    </button>
+                </div>
+                
+                <!-- 用户列表 -->
+                <table class="layui-table" lay-filter="user-table">
+                    <thead>
+                        <tr>
+                            <th lay-data="{field:'id', width:80}">ID</th>
+                            <th lay-data="{field:'username'}">用户名</th>
+                            <th lay-data="{field:'email'}">邮箱</th>
+                            <th lay-data="{field:'role_name'}">角色</th>
+                            <th lay-data="{field:'created_at'}">创建时间</th>
+                            <th lay-data="{field:'actions', width:200, align:'center'}">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.role.name }}</td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="layui-btn layui-btn-sm layui-btn-normal edit-user-btn" data-id="{{ user.id }}">
+                                        <i class="layui-icon"></i> 编辑
+                                    </button>
+                                    <button class="layui-btn layui-btn-sm layui-btn-danger delete-user-btn" data-id="{{ user.id }}">
+                                        <i class="layui-icon"></i> 删除
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加用户弹窗 -->
+<div id="add-user-modal" style="display: none;">
+    <form class="layui-form" id="add-user-form" lay-filter="add-user-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">用户名</label>
+            <div class="layui-input-block">
+                <input type="text" name="username" lay-verify="required" placeholder="请输入用户名" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-block">
+                <input type="text" name="email" lay-verify="required|email" placeholder="请输入邮箱" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" lay-verify="required|min:6" placeholder="请输入密码" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">角色</label>
+            <div class="layui-input-block">
+                <select name="role_id" lay-verify="required">
+                    {% for role in roles %}
+                    <option value="{{ role.id }}">{{ role.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 编辑用户弹窗 -->
+<div id="edit-user-modal" style="display: none;">
+    <form class="layui-form" id="edit-user-form" lay-filter="edit-user-form">
+        <input type="hidden" name="id" id="edit-user-id">
+        <div class="layui-form-item">
+            <label class="layui-form-label">用户名</label>
+            <div class="layui-input-block">
+                <input type="text" name="username" lay-verify="required" placeholder="请输入用户名" autocomplete="off" class="layui-input" id="edit-username">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-block">
+                <input type="text" name="email" lay-verify="required|email" placeholder="请输入邮箱" autocomplete="off" class="layui-input" id="edit-email">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">角色</label>
+            <div class="layui-input-block">
+                <select name="role_id" lay-verify="required" id="edit-role">
+                    {% for role in roles %}
+                    <option value="{{ role.id }}">{{ role.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">修改密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" lay-verify="min:6" placeholder="不填写则不修改密码" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    layui.use(['table', 'layer', 'form'], function(){var table = layui.table,layer = layui.layer,form = layui.form;
+    
+        // 渲染表格
+        table.render({
+            elem: '#user-table',
+            page: true,
+            limit: 10,
+            limits: [10, 20, 30, 40, 50]
+        });
+        
+        // 添加用户按钮点击事件
+        document.getElementById('add-user-btn').onclick = function() {
+            layer.open({
+                type: 1,
+                title: '添加用户',
+                content: document.getElementById('add-user-modal'),
+                area: ['500px', 'auto'],
+                btn: ['保存', '取消'],
+                yes: function(index, layero) {
+                    form.on('submit(add-user-form)', function(data) {
+                        return false;
+                    });
+                    form.verify();
+                    if (form.validate('#add-user-form')) {
+                        var formData = form.val('add-user-form');
+                        
+                        // 发送AJAX请求添加用户
+                        fetch('{{ url_for('main.user_management') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify(formData)
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                layer.msg('用户添加成功！', {icon: 1});
+                                layer.close(index);
+                                // 刷新页面
+                                location.reload();
+                            } else {
+                                layer.msg('添加失败：' + data.message, {icon: 2});
+                            }
+                        })
+                        .catch(error => {
+                            console.error('添加用户失败：', error);
+                            layer.msg('添加失败：网络错误', {icon: 2});
+                        });
+                    }
+                }
+            });
+        };
+        
+        // 编辑用户按钮点击事件
+        document.querySelectorAll('.edit-user-btn').forEach(btn => {
+            btn.onclick = function() {
+                var userId = this.getAttribute('data-id');
+                
+                // 通过AJAX获取用户完整信息
+                fetch('{{ url_for('main.user_management') }}/' + userId, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token() }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(userData => {
+                    if (userData.success) {
+                        var user = userData.data;
+                        
+                        // 填充表单数据
+                        form.val('edit-user-form', {
+                            'id': user.id,
+                            'username': user.username,
+                            'email': user.email,
+                            'role_id': user.role_id
+                        });
+                        
+                        layer.open({
+                            type: 1,
+                            title: '编辑用户',
+                            content: document.getElementById('edit-user-modal'),
+                            area: ['500px', 'auto'],
+                            btn: ['保存', '取消'],
+                            yes: function(index, layero) {
+                                form.on('submit(edit-user-form)', function(data) {
+                                    return false;
+                                });
+                                form.verify();
+                                if (form.validate('#edit-user-form')) {
+                                    var formData = form.val('edit-user-form');
+                                    
+                                    // 发送AJAX请求更新用户
+                                    fetch('{{ url_for('main.user_management') }}/' + userId, {
+                                        method: 'PUT',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'X-CSRFToken': '{{ csrf_token() }}'
+                                        },
+                                        body: JSON.stringify(formData)
+                                    })
+                                    .then(response => response.json())
+                                    .then(data => {
+                                        if (data.success) {
+                                            layer.msg('用户更新成功！', {icon: 1});
+                                            layer.close(index);
+                                            // 刷新页面
+                                            location.reload();
+                                        } else {
+                                            layer.msg('更新失败：' + data.message, {icon: 2});
+                                        }
+                                    })
+                                    .catch(error => {
+                                        console.error('更新用户失败：', error);
+                                        layer.msg('更新失败：网络错误', {icon: 2});
+                                    });
+                                }
+                            }
+                        });
+                    } else {
+                        layer.msg('获取用户信息失败：' + userData.message, {icon: 2});
+                    }
+                })
+                .catch(error => {
+                    console.error('获取用户信息失败：', error);
+                    layer.msg('获取用户信息失败：网络错误', {icon: 2});
+                });
+            };
+        });
+        
+        // 删除用户按钮点击事件
+        document.querySelectorAll('.delete-user-btn').forEach(btn => {
+            btn.onclick = function() {
+                var userId = this.getAttribute('data-id');
+                var tr = this.closest('tr');
+                var username = tr.querySelector('td:nth-child(2)').textContent;
+                
+                layer.confirm('确定要删除用户 "' + username + '" 吗？', {
+                    icon: 3,
+                    title: '确认删除'
+                }, function(index) {
+                    // 发送AJAX请求删除用户
+                    fetch('{{ url_for('main.user_management') }}/' + userId, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token() }}'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            layer.msg('用户删除成功！', {icon: 1});
+                            // 刷新页面
+                            location.reload();
+                        } else {
+                            layer.msg('删除失败：' + data.message, {icon: 2});
+                        }
+                    })
+                    .catch(error => {
+                        console.error('删除用户失败：', error);
+                        layer.msg('删除失败：网络错误', {icon: 2});
+                    });
+                    
+                    layer.close(index);
+                });
+            };
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}舆情列表 - 舆情信息核查系统{% endblock %}
+
+{% block content %}
+<div class="layui-card">
+    <div class="layui-card-header">
+        <h2>舆情信息列表</h2>
+    </div>
+    <div class="layui-card-body">
+        <div class="layui-form">
+            <table class="layui-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>标题</th>
+                        <th>来源</th>
+                        <th>发布时间</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if posts %}
+                    {% for post in posts %}
+                    <tr>
+                        <td>{{ post.id }}</td>
+                        <td>
+                            <a href="{{ url_for('main.post_detail', post_id=post.id) }}">{{ post.title }}</a>
+                        </td>
+                        <td>{{ post.source }}</td>
+                        <td>{{ post.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            <span class="layui-badge {{ 'layui-bg-orange' if post.status == 0 else 'layui-bg-green' if post.status == 1 else 'layui-bg-red' }}">
+                                {{ '待审核' if post.status == 0 else '已审核' if post.status == 1 else '已删除' }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('main.post_detail', post_id=post.id) }}" class="layui-btn layui-btn-xs">查看</a>
+                            <a href="#" class="layui-btn layui-btn-xs layui-btn-normal">编辑</a>
+                            <a href="#" class="layui-btn layui-btn-xs layui-btn-danger">删除</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="6" align="center">暂无数据</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 分页控件 -->
+        {% if pagination %}
+        <div class="layui-box layui-laypage layui-laypage-default">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('main.posts', page=pagination.prev_num) }}" class="layui-laypage-prev">&lt;上一页</a>
+            {% endif %}
+            
+            {% for page_num in pagination.iter_pages() %}
+                {% if page_num %}
+                    {% if page_num == pagination.page %}
+                    <span class="layui-laypage-curr"><em class="layui-laypage-em"></em><em>{{ page_num }}</em></span>
+                    {% else %}
+                    <a href="{{ url_for('main.posts', page=page_num) }}">{{ page_num }}</a>
+                    {% endif %}
+                {% else %}
+                <span class="layui-laypage-spr">…</span>
+                {% endif %}
+            {% endfor %}
+            
+            {% if pagination.has_next %}
+            <a href="{{ url_for('main.posts', page=pagination.next_num) }}" class="layui-laypage-next">下一页&gt;</a>
+            {% endif %}
+            <span class="layui-laypage-count">共 {{ pagination.total }} 条</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    layui.use(['table', 'form'], function(){})
+</script>
+{% endblock %}

@@ -1,0 +1,470 @@
+{% extends 'base.html' %}
+
+{% block title %}AI引擎管理 - 舆情信息核查系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .admin-sidebar {
+        width: 200px;
+        background-color: #393D49;
+        color: white;
+        overflow-y: auto;
+    }
+    .admin-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #f2f2f2;
+    }
+    .sidebar-menu {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .sidebar-menu li {
+        position: relative;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 15px 20px;
+        color: white;
+        text-decoration: none;
+        border-bottom: 1px solid #4e5465;
+    }
+    .sidebar-menu a:hover {
+        background-color: #009688;
+    }
+    .sidebar-menu a.active {
+        background-color: #009688;
+    }
+    
+    /* 橱窗样式 */
+    .engine-card {
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+    }
+    .engine-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .engine-header {
+        padding: 20px;
+        background: linear-gradient(135deg, #009688 0%, #00bfad 100%);
+        color: white;
+        text-align: center;
+    }
+    .engine-icon {
+        font-size: 48px;
+        margin-bottom: 10px;
+    }
+    .engine-body {
+        padding: 20px;
+    }
+    .engine-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #333;
+    }
+    .engine-info {
+        color: #666;
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 15px;
+    }
+    .engine-status {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+    }
+    .engine-actions {
+        border-top: 1px solid #eee;
+        padding: 15px;
+        text-align: right;
+        background: #f9f9f9;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.crawl_management') }}"><i class="layui-icon"></i> 数据采集管理</a></li>
+            <li><a href="{{ url_for('main.spider_management') }}"><i class="layui-icon layui-icon-component"></i> 爬虫源管理</a></li>
+            <li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+            <li><a href="{{ url_for('main.ai_engines') }}" class="active"><i class="layui-icon layui-icon-engine"></i> AI引擎管理</a></li>
+            <li><a href="{{ url_for('main.user_management') }}"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <div class="layui-row layui-col-space15">
+            <div class="layui-col-md12">
+                <div class="layui-card">
+                    <div class="layui-card-header">
+                        AI引擎列表
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" style="float: right; margin-top: 5px;" onclick="openAddModal()">
+                            <i class="layui-icon">&#xe654;</i> 添加引擎
+                        </button>
+                    </div>
+                    <div class="layui-card-body" style="background-color: #f2f2f2; padding: 15px;">
+                        <div class="layui-row layui-col-space20">
+                            {% for engine in engines %}
+                            <div class="layui-col-md4 layui-col-sm6">
+                                <div class="engine-card">
+                                    <div class="engine-status">
+                                        {% if engine.is_active %}
+                                        <span class="layui-badge layui-bg-green">已启用</span>
+                                        {% else %}
+                                        <span class="layui-badge layui-bg-gray">已禁用</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="engine-header">
+                                        <div class="engine-icon">
+                                            <i class="layui-icon {{ engine.icon }}"></i>
+                                        </div>
+                                        <div class="engine-provider">{{ engine.provider }}</div>
+                                    </div>
+                                    <div class="engine-body">
+                                        <div class="engine-title">{{ engine.model_name }}</div>
+                                        <div class="engine-info">
+                                            <p>API URL: {{ engine.api_url }}</p>
+                                            <p>描述: {{ engine.description or '暂无描述' }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="engine-actions">
+                                        <button class="layui-btn layui-btn-xs" onclick="testEngine({{ engine.id }}, '{{ engine.model_name }}')">对话测试</button>
+                                        <button class="layui-btn layui-btn-xs layui-btn-normal" onclick="editEngine({{ engine.id }})">编辑</button>
+                                        <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteEngine({{ engine.id }})">删除</button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            <!-- 添加卡片 -->
+                            <div class="layui-col-md4 layui-col-sm6">
+                                <div class="engine-card" style="border: 2px dashed #ccc; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 300px;" onclick="openAddModal()">
+                                    <div style="text-align: center; color: #999;">
+                                        <i class="layui-icon layui-icon-add-1" style="font-size: 48px;"></i>
+                                        <p style="margin-top: 10px;">添加新的AI引擎</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑模态框 -->
+<div id="engineModal" style="display: none; padding: 20px;">
+    <form class="layui-form" lay-filter="engineForm">
+        <input type="hidden" name="id" value="">
+        <div class="layui-form-item">
+            <label class="layui-form-label">服务商</label>
+            <div class="layui-input-block">
+                <input type="text" name="provider" required lay-verify="required" placeholder="如：OpenAI, DeepSeek" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">模型名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="model_name" required lay-verify="required" placeholder="如：gpt-3.5-turbo" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">API URL</label>
+            <div class="layui-input-block">
+                <input type="text" name="api_url" required lay-verify="required" placeholder="API 接口地址" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">API Key</label>
+            <div class="layui-input-block">
+                <input type="password" name="api_key" required lay-verify="required" placeholder="API 密钥" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">图标</label>
+            <div class="layui-input-block">
+                <input type="text" name="icon" value="layui-icon-engine" placeholder="Layui图标类名" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">描述</label>
+            <div class="layui-input-block">
+                <textarea name="description" placeholder="请输入描述" class="layui-textarea"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">启用</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="is_active" lay-skin="switch" lay-text="ON|OFF" checked>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="saveEngine">保存</button>
+                <button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- 对话测试模态框 -->
+<div id="chatModal" style="display: none; padding: 0; height: 100%; display: flex; flex-direction: column;">
+    <div id="chatHistory" style="flex: 1; padding: 15px; overflow-y: auto; background-color: #f2f2f2; border-bottom: 1px solid #eee;">
+        <div class="chat-message system">
+            <div class="message-content">已连接到 AI 引擎，请开始对话...</div>
+        </div>
+    </div>
+    <div style="padding: 10px; background: white; display: flex;">
+        <input type="text" id="chatInput" class="layui-input" placeholder="输入消息..." style="flex: 1; margin-right: 10px;">
+        <button class="layui-btn" id="sendBtn">发送</button>
+    </div>
+</div>
+
+<style>
+    .chat-message {
+        margin-bottom: 15px;
+        display: flex;
+        flex-direction: column;
+    }
+    .chat-message.user {
+        align-items: flex-end;
+    }
+    .chat-message.ai {
+        align-items: flex-start;
+    }
+    .chat-message.system {
+        align-items: center;
+    }
+    .message-content {
+        max-width: 80%;
+        padding: 10px 15px;
+        border-radius: 8px;
+        word-break: break-all;
+        line-height: 1.5;
+    }
+    .chat-message.user .message-content {
+        background-color: #009688;
+        color: white;
+        border-bottom-right-radius: 2px;
+    }
+    .chat-message.ai .message-content {
+        background-color: white;
+        color: #333;
+        border-bottom-left-radius: 2px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .chat-message.system .message-content {
+        background-color: rgba(0,0,0,0.05);
+        color: #666;
+        font-size: 12px;
+        border-radius: 20px;
+    }
+</style>
+
+{% endblock %}
+
+{% block js %}
+<script>
+layui.use(['layer', 'form', 'jquery'], function(){
+    var layer = layui.layer;
+    var form = layui.form;
+    var $ = layui.jquery;
+    
+    var currentEngineId = null;
+    
+    // 打开对话测试
+    window.testEngine = function(id, name) {
+        currentEngineId = id;
+        $('#chatHistory').html('<div class="chat-message system"><div class="message-content">正在连接 ' + name + ' ...</div></div>');
+        $('#chatInput').val('');
+        
+        layer.open({
+            type: 1,
+            title: '对话测试 - ' + name,
+            area: ['600px', '500px'],
+            content: $('#chatModal'),
+            success: function() {
+                // 调整样式以适应模态框
+                $('#chatModal').css('display', 'flex');
+            },
+            end: function() {
+                $('#chatModal').hide();
+            }
+        });
+    };
+    
+    // 发送消息
+    function sendMessage() {
+        var msg = $('#chatInput').val().trim();
+        if (!msg) return;
+        
+        // 添加用户消息
+        $('#chatHistory').append(
+            '<div class="chat-message user"><div class="message-content">' + 
+            $('<div>').text(msg).html() + // 简单的HTML转义
+            '</div></div>'
+        );
+        $('#chatInput').val('');
+        scrollToBottom();
+        
+        // 显示加载中
+        var loadingId = layer.load(1);
+        
+        // 发送请求
+        $.ajax({
+            url: '{{ url_for("main.chat_test") }}',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                id: currentEngineId,
+                message: msg
+            }),
+            success: function(res) {
+                layer.close(loadingId);
+                if (res.success) {
+                    // 简单的 Markdown 换行处理
+                    var content = res.response.replace(/\n/g, '<br>');
+                    $('#chatHistory').append(
+                        '<div class="chat-message ai"><div class="message-content">' + content + '</div></div>'
+                    );
+                } else {
+                    layer.msg('请求失败: ' + res.message, {icon: 2});
+                    $('#chatHistory').append(
+                        '<div class="chat-message system"><div class="message-content" style="color:red">错误: ' + res.message + '</div></div>'
+                    );
+                }
+                scrollToBottom();
+            },
+            error: function() {
+                layer.close(loadingId);
+                layer.msg('网络错误', {icon: 2});
+            }
+        });
+    }
+    
+    $('#sendBtn').click(sendMessage);
+    
+    $('#chatInput').keypress(function(e) {
+        if(e.which == 13) {
+            sendMessage();
+        }
+    });
+    
+    function scrollToBottom() {
+        var history = $('#chatHistory');
+        history.scrollTop(history[0].scrollHeight);
+    }
+    
+    // 打开添加模态框
+    window.openAddModal = function() {
+        form.val('engineForm', {
+            'id': '',
+            'provider': '',
+            'model_name': '',
+            'api_url': '',
+            'api_key': '',
+            'icon': 'layui-icon-engine',
+            'description': '',
+            'is_active': true
+        });
+        
+        layer.open({
+            type: 1,
+            title: '添加AI引擎',
+            area: ['600px', '600px'],
+            content: $('#engineModal')
+        });
+        form.render();
+    };
+    
+    // 编辑引擎
+    window.editEngine = function(id) {
+        // 获取引擎详情
+        $.get('{{ url_for("main.get_engine") }}?id=' + id, function(res) {
+            if(res.success) {
+                form.val('engineForm', res.data);
+                // 处理switch的显示
+                // layui的switch赋值比较特殊，如果data中is_active是true，layui会自动选中
+                // 但我们需要重新渲染form
+                
+                layer.open({
+                    type: 1,
+                    title: '编辑AI引擎',
+                    area: ['600px', '600px'],
+                    content: $('#engineModal')
+                });
+                form.render();
+            } else {
+                layer.msg('获取数据失败');
+            }
+        });
+    };
+    
+    // 删除引擎
+    window.deleteEngine = function(id) {
+        layer.confirm('确定要删除这个AI引擎配置吗？', function(index){
+            $.post('{{ url_for("main.delete_engine") }}', {id: id}, function(res){
+                if(res.success) {
+                    layer.msg('删除成功');
+                    setTimeout(function(){ location.reload(); }, 1000);
+                } else {
+                    layer.msg('删除失败: ' + res.message);
+                }
+            });
+            layer.close(index);
+        });
+    };
+    
+    // 提交表单
+    form.on('submit(saveEngine)', function(data){
+        var url = data.field.id ? '{{ url_for("main.update_engine") }}' : '{{ url_for("main.add_engine") }}';
+        
+        // 处理switch
+        data.field.is_active = data.field.is_active === 'on' ? true : false;
+        
+        $.ajax({
+            url: url,
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data.field),
+            success: function(res) {
+                if(res.success) {
+                    layer.msg('保存成功');
+                    layer.closeAll();
+                    setTimeout(function(){ location.reload(); }, 1000);
+                } else {
+                    layer.msg('保存失败: ' + res.message);
+                }
+            },
+            error: function() {
+                layer.msg('系统错误');
+            }
+        });
+        return false;
+    });
+});
+</script>
+{% endblock %}

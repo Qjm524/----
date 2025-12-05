@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}后台管理 - 舆情信息核查系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .admin-sidebar {
+        width: 200px;
+        background-color: #393D49;
+        color: white;
+        overflow-y: auto;
+    }
+    .admin-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #f2f2f2;
+    }
+    .sidebar-menu {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .sidebar-menu li {
+        position: relative;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 15px 20px;
+        color: white;
+        text-decoration: none;
+        border-bottom: 1px solid #4e5465;
+    }
+    .sidebar-menu a:hover {
+        background-color: #009688;
+    }
+    .layui-card {
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.crawl_management') }}"><i class="layui-icon"></i> 数据采集管理</a></li>
+            <li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+            <li><a href="{{ url_for('main.user_management') }}"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <div class="layui-row layui-col-space15">
+            <!-- 统计卡片 -->
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div class="layui-carousel layadmin-carousel layadmin-backlog" data-anim="fade" lay-filter="LAY-index-backlog">
+                            <div carousel-item>
+                                <ul>
+                                    <li>
+                                        <a href="#">
+                                            <cite>待审核舆情</cite>
+                                            <span class="layui-number">0</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div class="layui-carousel layadmin-carousel layadmin-backlog" data-anim="fade" lay-filter="LAY-index-backlog">
+                            <div carousel-item>
+                                <ul>
+                                    <li>
+                                        <a href="#">
+                                            <cite>已审核舆情</cite>
+                                            <span class="layui-number">0</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div class="layui-carousel layadmin-carousel layadmin-backlog" data-anim="fade" lay-filter="LAY-index-backlog">
+                            <div carousel-item>
+                                <ul>
+                                    <li>
+                                        <a href="#">
+                                            <cite>总舆情数</cite>
+                                            <span class="layui-number">0</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="layui-col-md3">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <div class="layui-carousel layadmin-carousel layadmin-backlog" data-anim="fade" lay-filter="LAY-index-backlog">
+                            <div carousel-item>
+                                <ul>
+                                    <li>
+                                        <a href="#">
+                                            <cite>今日新增</cite>
+                                            <span class="layui-number">0</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 最近操作记录 -->
+        <div class="layui-card">
+            <div class="layui-card-header">
+                <h3>最近操作记录</h3>
+            </div>
+            <div class="layui-card-body">
+                <div class="layui-elem-quote">暂无操作记录</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    layui.use(['element', 'carousel', 'util'], function(){
+        var element = layui.element;
+        var carousel = layui.carousel;
+        var util = layui.util;
+        
+        // 初始化轮播
+        carousel.render({
+            elem: '.layadmin-carousel',
+            autoplay: false,
+            trigger: 'hover',
+            anim: 'fade'
+        });
+    });
+</script>
+{% endblock %}

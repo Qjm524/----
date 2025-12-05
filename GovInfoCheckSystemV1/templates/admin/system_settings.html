@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统设置 - 政企智能舆情分析报告生成智能体应用系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.10/dist/css/layui.css">
+    <style>
+        body {
+            background-color: #f2f2f2;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            background-color: #2c3e50;
+            color: #fff;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+        .nav {
+            background-color: #34495e;
+            padding: 10px 20px;
+            color: #fff;
+        }
+        .nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        .nav a:hover {
+            color: #3498db;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .content-box {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .content-box h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .logo-preview {
+            margin-top: 10px;
+            width: 200px;
+            height: auto;
+            border: 1px solid #eee;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>{{ app_name }}</h2>
+        <div>
+            <span>欢迎您，{{ current_user.username }}</span>
+            <a href="{{ url_for('main.logout') }}" class="layui-btn layui-btn-danger layui-btn-xs">退出</a>
+        </div>
+    </div>
+    <div class="nav">
+        <a href="{{ url_for('main.admin') }}">仪表盘</a>
+        <a href="{{ url_for('main.user_management') }}">用户管理</a>
+        <a href="{{ url_for('main.role_management') }}">角色管理</a>
+        <a href="{{ url_for('main.data_warehouse') }}">数据仓库</a>
+        <a href="{{ url_for('main.system_settings') }}">系统设置</a>
+    </div>
+    <div class="main-content">
+        <div class="content-box">
+            <h3>系统基本设置</h3>
+            
+            <form class="layui-form" id="system-settings-form">
+                <div class="form-group">
+                    <label for="app_name">应用名称</label>
+                    <input type="text" name="app_name" id="app_name" value="{{ system_settings.app_name }}" required lay-verify="required" placeholder="请输入应用名称" class="layui-input">
+                </div>
+                
+                <div class="form-group">
+                    <label for="logo_url">LOGO URL</label>
+                    <input type="text" name="logo_url" id="logo_url" value="{{ system_settings.logo_url }}" placeholder="请输入LOGO图片URL" class="layui-input">
+                    {% if system_settings.logo_url %}
+                        <img src="{{ system_settings.logo_url }}" alt="Logo预览" class="logo-preview">
+                    {% endif %}
+                </div>
+                
+                <div class="layui-form-item">
+                    <div class="layui-input-block">
+                        <button type="submit" class="layui-btn" lay-submit lay-filter="submit-settings">保存设置</button>
+                        <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <div class="content-box">
+            <h3>数据统计</h3>
+            <div class="layui-row layui-col-space10">
+                <div class="layui-col-md3">
+                    <div style="background-color: #f8f9fa; padding: 20px; border-radius: 5px; text-align: center;">
+                        <h4>用户总数</h4>
+                        <p style="font-size: 32px; font-weight: bold;">{{ user_count }}</p>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div style="background-color: #e7f5ff; padding: 20px; border-radius: 5px; text-align: center;">
+                        <h4>角色总数</h4>
+                        <p style="font-size: 32px; font-weight: bold;">{{ role_count }}</p>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div style="background-color: #f0fdf4; padding: 20px; border-radius: 5px; text-align: center;">
+                        <h4>帖子总数</h4>
+                        <p style="font-size: 32px; font-weight: bold;">{{ post_count }}</p>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div style="background-color: #fff2e8; padding: 20px; border-radius: 5px; text-align: center;">
+                        <h4>评论总数</h4>
+                        <p style="font-size: 32px; font-weight: bold;">{{ comment_count }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.10/dist/layui.js"></script>
+    <script>
+        layui.use(['form', 'layer', 'jquery'], function() {
+            var form = layui.form;
+            var layer = layui.layer;
+            var $ = layui.jquery;
+            
+            // 监听表单提交
+            form.on('submit(submit-settings)', function(data) {
+                // 发送请求
+                $.ajax({
+                    url: '/admin/settings',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(data.field),
+                    success: function(result) {
+                        if (result.success) {
+                            layer.msg(result.message, {icon: 1});
+                            // 刷新页面
+                            setTimeout(function() {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            layer.msg(result.message, {icon: 2});
+                        }
+                    },
+                    error: function() {
+                        layer.msg('保存失败，请重试', {icon: 2});
+                    }
+                });
+                
+                return false;
+            });
+            
+            // 预览LOGO
+            $('#logo_url').blur(function() {
+                var logoUrl = $(this).val();
+                var preview = $('.logo-preview');
+                
+                if (logoUrl) {
+                    if (preview.length) {
+                        preview.attr('src', logoUrl);
+                    } else {
+                        $(this).after('<img src="' + logoUrl + '" alt="Logo预览" class="logo-preview">');
+                    }
+                } else {
+                    preview.remove();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

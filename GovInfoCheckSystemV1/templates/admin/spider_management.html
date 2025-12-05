@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+
+{% block title %}爬虫源管理 - 舆情信息核查系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .admin-sidebar {
+        width: 200px;
+        background-color: #393D49;
+        color: white;
+        overflow-y: auto;
+    }
+    .admin-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #f2f2f2;
+    }
+    .sidebar-menu {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .sidebar-menu li {
+        position: relative;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 15px 20px;
+        color: white;
+        text-decoration: none;
+        border-bottom: 1px solid #4e5465;
+    }
+    .sidebar-menu a:hover {
+        background-color: #009688;
+    }
+    .sidebar-menu a.active {
+        background-color: #009688;
+    }
+    
+    .spider-card {
+        background: #fff;
+        border-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        height: 100%;
+        position: relative;
+        border: 1px solid #e6e6e6;
+    }
+    .spider-card:hover {
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .spider-header {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #f8f8f8;
+    }
+    .spider-title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #333;
+    }
+    .spider-code {
+        color: #999;
+        font-size: 12px;
+        background: #eee;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+    .spider-body {
+        padding: 15px;
+        min-height: 80px;
+    }
+    .spider-desc {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 10px;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .spider-meta {
+        color: #999;
+        font-size: 12px;
+    }
+    .spider-footer {
+        padding: 10px 15px;
+        border-top: 1px solid #eee;
+        text-align: right;
+        background-color: #fff;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 2px 5px;
+        font-size: 12px;
+        border-radius: 2px;
+        color: white;
+    }
+    .status-active {
+        background-color: #5FB878;
+    }
+    .status-inactive {
+        background-color: #d2d2d2;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.crawl_management') }}"><i class="layui-icon"></i> 数据采集管理</a></li>
+            <li><a href="{{ url_for('main.spider_management') }}" class="active"><i class="layui-icon layui-icon-component"></i> 爬虫源管理</a></li>
+            <li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+            <li><a href="{{ url_for('main.ai_engines') }}"><i class="layui-icon layui-icon-engine"></i> AI引擎管理</a></li>
+            <li><a href="{{ url_for('main.user_management') }}"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <div class="layui-row layui-col-space15">
+            <div class="layui-col-md12">
+                <div class="layui-card">
+                    <div class="layui-card-header">
+                        爬虫源列表
+                        <button class="layui-btn layui-btn-sm layui-btn-normal" style="float: right; margin-top: 5px;" onclick="openAddModal()">
+                            <i class="layui-icon">&#xe654;</i> 添加爬虫源
+                        </button>
+                    </div>
+                    <div class="layui-card-body" style="background-color: #f2f2f2; padding: 15px;">
+                        <div class="layui-row layui-col-space15">
+                            {% for spider in spiders %}
+                            <div class="layui-col-md4 layui-col-sm6">
+                                <div class="spider-card">
+                                    <div class="spider-header">
+                                        <span class="spider-title">{{ spider.name }}</span>
+                                        <span class="spider-code">{{ spider.code }}</span>
+                                    </div>
+                                    <div class="spider-body">
+                                        <div class="spider-desc">{{ spider.description or '暂无描述' }}</div>
+                                        <div class="spider-meta">
+                                            类型: {{ spider.type }}
+                                            <span class="status-badge {{ 'status-active' if spider.is_active else 'status-inactive' }}" style="float: right;">
+                                                {{ '已启用' if spider.is_active else '已禁用' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="spider-footer">
+                                        <button class="layui-btn layui-btn-xs layui-btn-normal" onclick="editSpider({{ spider.id }})">编辑</button>
+                                        <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteSpider({{ spider.id }})">删除</button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑模态框 -->
+<div id="spiderModal" style="display: none; padding: 20px;">
+    <form class="layui-form" lay-filter="spiderForm">
+        <input type="hidden" name="id" value="">
+        <div class="layui-form-item">
+            <label class="layui-form-label">名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" required lay-verify="required" placeholder="如：凤凰网新闻" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">标识符(Code)</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" required lay-verify="required" placeholder="唯一标识，如：phoenix" autocomplete="off" class="layui-input">
+                <div class="layui-form-mid layui-word-aux">必须与代码中注册的 Key 一致，或作为新 Key</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">类型</label>
+            <div class="layui-input-block">
+                <select name="type" lay-verify="required">
+                    <option value="builtin">内置类 (Builtin Class)</option>
+                    <option value="script">脚本 (Script) - 暂未支持</option>
+                    <option value="rule">规则 (Rule) - 暂未支持</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">描述</label>
+            <div class="layui-input-block">
+                <textarea name="description" placeholder="请输入描述" class="layui-textarea"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">配置(JSON)</label>
+            <div class="layui-input-block">
+                <textarea name="config" placeholder='{"base_url": "...", "timeout": 15}' class="layui-textarea" style="font-family: monospace;"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">启用</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="is_active" lay-skin="switch" lay-text="ON|OFF" checked>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="saveSpider">保存</button>
+                <button type="button" class="layui-btn layui-btn-primary" onclick="layer.closeAll()">取消</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script>
+layui.use(['layer', 'form', 'jquery'], function(){
+    var layer = layui.layer;
+    var form = layui.form;
+    var $ = layui.jquery;
+    
+    // 打开添加模态框
+    window.openAddModal = function() {
+        form.val('spiderForm', {
+            'id': '',
+            'name': '',
+            'code': '',
+            'type': 'builtin',
+            'description': '',
+            'config': '{}',
+            'is_active': true
+        });
+        
+        layer.open({
+            type: 1,
+            title: '添加爬虫源',
+            area: ['600px', '650px'],
+            content: $('#spiderModal')
+        });
+        form.render();
+    };
+    
+    // 编辑
+    window.editSpider = function(id) {
+        $.get('{{ url_for("main.get_spider") }}?id=' + id, function(res) {
+            if(res.success) {
+                form.val('spiderForm', res.data);
+                layer.open({
+                    type: 1,
+                    title: '编辑爬虫源',
+                    area: ['600px', '650px'],
+                    content: $('#spiderModal')
+                });
+                form.render();
+            } else {
+                layer.msg('获取数据失败');
+            }
+        });
+    };
+    
+    // 删除
+    window.deleteSpider = function(id) {
+        layer.confirm('确定要删除这个爬虫源配置吗？', function(index){
+            $.post('{{ url_for("main.delete_spider") }}', {id: id}, function(res){
+                if(res.success) {
+                    layer.msg('删除成功');
+                    setTimeout(function(){ location.reload(); }, 1000);
+                } else {
+                    layer.msg('删除失败: ' + res.message);
+                }
+            });
+            layer.close(index);
+        });
+    };
+    
+    // 提交表单
+    form.on('submit(saveSpider)', function(data){
+        var url = data.field.id ? '{{ url_for("main.update_spider") }}' : '{{ url_for("main.add_spider") }}';
+        
+        // 处理switch
+        data.field.is_active = data.field.is_active === 'on' ? true : false;
+        
+        // 验证 JSON
+        try {
+            JSON.parse(data.field.config);
+        } catch(e) {
+            layer.msg('配置内容必须是合法的 JSON 格式');
+            return false;
+        }
+        
+        $.ajax({
+            url: url,
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data.field),
+            success: function(res) {
+                if(res.success) {
+                    layer.msg('保存成功');
+                    layer.closeAll();
+                    setTimeout(function(){ location.reload(); }, 1000);
+                } else {
+                    layer.msg('保存失败: ' + res.message);
+                }
+            },
+            error: function() {
+                layer.msg('系统错误');
+            }
+        });
+        return false;
+    });
+});
+</script>
+{% endblock %}

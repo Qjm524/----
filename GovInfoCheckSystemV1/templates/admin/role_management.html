@@ -1,0 +1,289 @@
+{% extends 'base.html' %}
+
+{% block title %}角色管理 - 政企智能舆情分析报告生成智能体应用系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .admin-sidebar {
+        width: 200px;
+        background-color: #393D49;
+        color: white;
+        overflow-y: auto;
+    }
+    .admin-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #f2f2f2;
+    }
+    .sidebar-menu {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .sidebar-menu li {
+        position: relative;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 15px 20px;
+        color: white;
+        text-decoration: none;
+        border-bottom: 1px solid #4e5465;
+    }
+    .sidebar-menu a:hover,
+    .sidebar-menu a.active {
+        background-color: #009688;
+    }
+    .layui-card {
+        margin-bottom: 20px;
+    }
+    .content-box {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .content-box h3 {
+        margin-top: 0;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+    }
+    .layui-btn-container {
+        margin-bottom: 15px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.user_management') }}"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.role_management') }}" class="active"><i class="layui-icon"></i> 角色管理</a></li>
+            <li><a href="{{ url_for('main.crawl_management') }}"><i class="layui-icon"></i> 数据采集管理</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+            <li><a href="{{ url_for('main.system_settings') }}"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="{{ url_for('main.logout') }}"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <div class="content-box">
+            <h3>角色管理</h3>
+            
+            <!-- 添加角色按钮 -->
+            <div class="layui-btn-container">
+                <button class="layui-btn layui-btn-normal" id="add-role-btn">添加角色</button>
+            </div>
+            
+            <!-- 角色列表表格 -->
+            <table class="layui-table" lay-filter="role-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>角色名称</th>
+                        <th>描述</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for role in roles %}
+                    <tr>
+                        <td>{{ role.id }}</td>
+                        <td>{{ role.name }}</td>
+                        <td>{{ role.description }}</td>
+                        <td>{{ role.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>
+                            <button class="layui-btn layui-btn-xs layui-btn-normal" onclick="editRole({{ role.id }})"><i class="layui-icon layui-icon-edit"></i>编辑</button>
+                            <button class="layui-btn layui-btn-xs layui-btn-danger" onclick="deleteRole({{ role.id }})"><i class="layui-icon layui-icon-delete"></i>删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 添加/编辑角色弹窗 -->
+<div id="role-form" style="display: none;">
+    <form class="layui-form" lay-filter="role-form">
+        <input type="hidden" name="id">
+        
+        <div class="layui-form-item">
+            <label for="name" class="layui-form-label">角色名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" required lay-verify="required" placeholder="请输入角色名称" class="layui-input">
+            </div>
+        </div>
+        
+        <div class="layui-form-item">
+            <label for="description" class="layui-form-label">角色描述</label>
+            <div class="layui-input-block">
+                <textarea name="description" placeholder="请输入角色描述" class="layui-textarea"></textarea>
+            </div>
+        </div>
+        
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="submit-role">保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% block js %}
+<script>
+        layui.use(['form', 'table', 'layer', 'jquery'], function() {
+            var form = layui.form;
+            var table = layui.table;
+            var layer = layui.layer;
+            var $ = layui.jquery;
+            
+            // 监听添加角色按钮
+            $('#add-role-btn').click(function() {
+                // 重置表单
+                form.val('role-form', {
+                    id: '',
+                    name: '',
+                    description: ''
+                });
+                
+                // 打开弹窗
+                layer.open({
+                    type: 1,
+                    title: '添加角色',
+                    content: $('#role-form'),
+                    area: ['400px', 'auto'],
+                    success: function(layero, index) {
+                        // 可以在这里添加一些初始化逻辑
+                    }
+                });
+            });
+            
+            // 监听表单提交
+            form.on('submit(submit-role)', function(data) {
+                var roleId = data.field.id;
+                var url = '';
+                var method = '';
+                
+                if (roleId) {
+                    // 更新角色
+                    url = '/admin/roles/' + roleId;
+                    method = 'PUT';
+                } else {
+                    // 添加角色
+                    url = '/admin/roles';
+                    method = 'POST';
+                }
+                
+                // 发送请求
+                $.ajax({
+                    url: url,
+                    type: method,
+                    contentType: 'application/json',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token() }}'
+                    },
+                    data: JSON.stringify(data.field),
+                    success: function(result) {
+                        if (result.success) {
+                            layer.msg(result.message, {icon: 1});
+                            // 关闭弹窗
+                            layer.closeAll();
+                            // 刷新页面
+                            location.reload();
+                        } else {
+                            layer.msg(result.message, {icon: 2});
+                        }
+                    },
+                    error: function() {
+                        layer.msg('操作失败，请重试', {icon: 2});
+                    }
+                });
+                
+                return false;
+            });
+            
+            // 编辑角色
+            window.editRole = function(id) {
+                // 获取角色信息
+            $.ajax({
+                url: '{{ url_for('main.manage_role', role_id=0) }}'.replace('/0', '/' + id),
+                type: 'GET',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                success: function(role) {
+                    if (role) {
+                        // 填充表单
+                        form.val('role-form', {
+                            id: role.id,
+                            name: role.name,
+                            description: role.description
+                        });
+                        
+                        // 打开弹窗
+                        layer.open({
+                            type: 1,
+                            title: '编辑角色',
+                            content: $('#role-form'),
+                            area: ['400px', 'auto']
+                        });
+                    } else {
+                        layer.msg('获取角色信息失败', {icon: 2});
+                    }
+                },
+                error: function() {
+                    layer.msg('获取角色信息失败', {icon: 2});
+                }
+            });
+            };
+            
+            // 删除角色
+            window.deleteRole = function(id) {
+                layer.confirm('确定要删除这个角色吗？', {
+                    icon: 3,
+                    title: '确认删除'
+                }, function(index) {
+                    // 发送删除请求
+                    $.ajax({
+                        url: '{{ url_for('main.manage_role', role_id=0) }}'.replace('/0', '/' + id),
+                        type: 'DELETE',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token() }}'
+                        },
+                        success: function(result) {
+                            if (result.success) {
+                                layer.msg(result.message, {icon: 1});
+                                // 刷新页面
+                                location.reload();
+                            } else {
+                                layer.msg(result.message, {icon: 2});
+                            }
+                        },
+                        error: function() {
+                            layer.msg('删除失败，请重试', {icon: 2});
+                        }
+                    });
+                    
+                    layer.close(index);
+                });
+            };
+        });
+    </script>
+{% endblock %}
+<li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>

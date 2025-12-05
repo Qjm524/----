@@ -1,0 +1,529 @@
+{% extends 'base.html' %}
+
+{% block title %}数据采集管理 - 舆情信息核查系统{% endblock %}
+
+{% block css %}
+<style>
+    .admin-container {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .admin-sidebar {
+        width: 200px;
+        background-color: #393D49;
+        color: white;
+        overflow-y: auto;
+    }
+    .admin-content {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        background-color: #f2f2f2;
+    }
+    .sidebar-menu {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    .sidebar-menu li {
+        position: relative;
+    }
+    .sidebar-menu a {
+        display: block;
+        padding: 15px 20px;
+        color: white;
+        text-decoration: none;
+        border-bottom: 1px solid #4e5465;
+    }
+    .sidebar-menu a:hover {
+        background-color: #009688;
+    }
+    .sidebar-menu a.active {
+        background-color: #009688;
+    }
+    .crawl-form {
+        background-color: white;
+        padding: 20px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+    .crawl-progress {
+        background-color: white;
+        padding: 20px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        display: none;
+    }
+    .progress-bar {
+        width: 100%;
+        height: 20px;
+        background-color: #f0f0f0;
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+    .progress-fill {
+        height: 100%;
+        background-color: #009688;
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+    .data-window-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+    .window-item {
+        background-color: white;
+        border-radius: 5px;
+        overflow: hidden;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s ease;
+    }
+    .window-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+    .window-cover {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        cursor: pointer;
+    }
+    .window-content {
+        padding: 15px;
+    }
+    .window-title {
+        font-size: 16px;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #333;
+        line-height: 1.4;
+    }
+    .window-source {
+        font-size: 12px;
+        color: #999;
+        margin-bottom: 15px;
+    }
+    .window-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 15px;
+        border-top: 1px solid #eee;
+    }
+    .status-badge {
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 12px;
+    }
+    .status-pending {
+        background-color: #ffc107;
+        color: #856404;
+    }
+    .status-completed {
+        background-color: #28a745;
+        color: white;
+    }
+    .batch-actions {
+        background-color: white;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        display: none;
+    }
+    .item-select {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 10;
+    }
+    .window-item {
+        position: relative;
+    }
+    /* 来源选择按钮高亮 */
+    .source-btn-active {
+        background-color: #009688 !important;
+        color: #fff !important;
+        border-color: #009688 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <!-- 侧边栏 -->
+    <div class="admin-sidebar">
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('main.admin') }}"><i class="layui-icon"></i> 仪表盘</a></li>
+            <li><a href="#"><i class="layui-icon"></i> 舆情管理</a></li>
+            <li><a href="{{ url_for('main.crawl_management') }}" class="active"><i class="layui-icon"></i> 数据采集管理</a></li>
+            <li><a href="{{ url_for('main.crawl_rules') }}"><i class="layui-icon">&#xe60a;</i> 采集规则库</a></li>
+            <li><a href="{{ url_for('main.user_management') }}"><i class="layui-icon"></i> 用户管理</a></li>
+            <li><a href="{{ url_for('main.role_management') }}"><i class="layui-icon"></i> 角色管理</a></li>
+            <li><a href="{{ url_for('main.system_settings') }}"><i class="layui-icon"></i> 系统设置</a></li>
+            <li><a href="{{ url_for('main.data_warehouse') }}"><i class="layui-icon"></i> 数据仓库</a></li>
+            <li><a href="{{ url_for('main.logout') }}"><i class="layui-icon"></i> 退出登录</a></li>
+        </ul>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="admin-content">
+        <h2>数据采集管理</h2>
+        
+        <!-- 批量操作区域 -->
+        <div class="batch-actions">
+            <button id="select-all-btn" class="layui-btn layui-btn-sm">全选</button>
+            <button id="select-none-btn" class="layui-btn layui-btn-sm layui-btn-warm">取消全选</button>
+            <button id="store-selected-btn" class="layui-btn layui-btn-sm layui-btn-normal">批量存储</button>
+            <span id="selected-count">已选择 0 项</span>
+        </div>
+        
+        <!-- 采集表单 -->
+        <div class="crawl-form">
+            <div class="layui-form">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">采集关键词</label>
+                    <div class="layui-input-block">
+                        <input type="text" id="crawl-keyword" name="keyword" placeholder="请输入采集关键词或需求" autocomplete="off" class="layui-input" style="width: 500px;">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">数据来源</label>
+                    <div class="layui-input-block">
+                        <div id="source-selector" class="layui-btn-group">
+                            <button type="button" class="layui-btn layui-btn-primary source-btn" data-source="phoenix">凤凰网</button>
+                            <button type="button" class="layui-btn layui-btn-primary source-btn" data-source="baidu">百度新闻</button>
+                        </div>
+                        <span class="layui-text" style="margin-left:10px;color:#999;">请选择采集来源</span>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <div class="layui-input-block">
+                        <button type="button" id="start-crawl-btn" class="layui-btn layui-btn-normal">开始采集</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 进度显示 -->
+        <div class="crawl-progress" id="crawl-progress">
+            <h3>采集进度</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <p id="progress-text">准备开始采集...</p>
+        </div>
+        
+        <!-- 数据展示 -->
+        <h3>采集结果</h3>
+        <div class="data-window-list" id="crawl-results">
+            <!-- 数据将通过AJAX动态加载 -->
+            <div class="layui-elem-quote">暂无采集数据，请先输入关键词开始采集</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    layui.use(['form', 'layer', 'jquery'], function(){
+        var form = layui.form;
+        var layer = layui.layer;
+        var $ = layui.jquery;
+        
+        var selectedItems = [];
+        
+        // 新增：来源选择，默认凤凰网
+        window.__sourceSelection = 'phoenix';
+        function updateSourceButtons() {
+            $('.source-btn').each(function(){
+                var s = $(this).data('source');
+                if (s === window.__sourceSelection) {
+                    $(this).removeClass('layui-btn-primary').addClass('source-btn-active');
+                } else {
+                    $(this).addClass('layui-btn-primary').removeClass('source-btn-active');
+                }
+            });
+        }
+        updateSourceButtons();
+        $('#source-selector').on('click', '.source-btn', function(){
+            window.__sourceSelection = $(this).data('source');
+            updateSourceButtons();
+        });
+        
+        // 开始采集按钮点击事件
+        $('#start-crawl-btn').click(function(){
+            var keyword = $('#crawl-keyword').val().trim();
+            if (!keyword) {
+                layer.msg('请输入采集关键词或需求', {icon: 5});
+                return;
+            }
+            
+            // 显示进度条
+            $('#crawl-progress').show();
+            $('#progress-fill').width('0%');
+            // 读取来源选择
+            var sourceSelection = window.__sourceSelection || 'phoenix';
+            $('#progress-text').text('正在创建采集任务... 来源：' + (sourceSelection === 'baidu' ? '百度新闻' : '凤凰网'));
+            
+            // 发送开始采集请求（新增 source 参数）
+            $.ajax({
+                url: '{{ url_for('main.api_crawl') }}',
+                type: 'POST',
+                data: {'keyword': keyword, 'source': sourceSelection},
+                success: function(data) {
+                    if (data.success) {
+                        var taskId = data.data.task_id;
+                        var crawlData = data.data.crawl_data;
+                        $('#progress-text').text('采集完成！共采集 ' + crawlData.length + ' 条数据');
+                        $('#progress-fill').width('100%');
+                        layer.msg('采集完成！', {icon: 6});
+                        
+                        // 加载采集结果
+                        renderCrawlResults(crawlData);
+                    } else {
+                        $('#progress-text').text('采集失败: ' + data.message);
+                        layer.msg('采集失败: ' + data.message, {icon: 5});
+                    }
+                },
+                error: function() {
+                    $('#progress-text').text('采集请求失败');
+                    layer.msg('采集请求失败', {icon: 5});
+                }
+            });
+        });
+        
+        // 轮询获取采集进度
+        function pollProgress(taskId) {
+            var pollInterval = setInterval(function() {
+                $.ajax({
+                    url: '{{ url_for('main.api_task_progress') }}',
+                    type: 'GET',
+                    data: {'task_id': taskId},
+                    success: function(data) {
+                        if (data.success) {
+                            var progress = data.data.progress;
+                            var total = data.data.total_items;
+                            var processed = data.data.crawled_items;
+                            
+                            $('#progress-fill').width(progress + '%');
+                            $('#progress-text').text('正在采集: ' + processed + '/' + total + ' 条数据');
+                            
+                            // 采集完成
+                            if (data.data.status === 2) {
+                                clearInterval(pollInterval);
+                                $('#progress-text').text('采集完成！共采集 ' + processed + ' 条数据');
+                                layer.msg('采集完成！', {icon: 6});
+                                
+                                // 加载采集结果
+                                loadCrawlResults(taskId);
+                            }
+                        }
+                    },
+                    error: function() {
+                        clearInterval(pollInterval);
+                        $('#progress-text').text('获取进度失败');
+                    }
+                });
+            }, 1000);
+        }
+        
+        // 加载采集结果
+        function loadCrawlResults(taskId) {
+            $.ajax({
+                url: '{{ url_for('main.api_get_crawl_data') }}',
+                type: 'GET',
+                data: {'task_id': taskId},
+                success: function(data) {
+                    if (data.success) {
+                        renderCrawlResults(data.data);
+                    } else {
+                        layer.msg('加载采集结果失败', {icon: 5});
+                    }
+                },
+                error: function() {
+                    layer.msg('加载采集结果失败', {icon: 5});
+                }
+            });
+        }
+        
+        // 渲染采集结果
+        function renderCrawlResults(crawlData) {
+            var resultsHtml = '';
+            
+            if (crawlData.length > 0) {
+                // 显示批量操作区域
+                $('.batch-actions').show();
+                
+                // 生成数据列表
+                crawlData.forEach(function(item) {
+                    var statusClass = item.deep_crawled ? 'status-completed' : 'status-pending';
+                    var statusText = item.deep_crawled ? '已深度采集' : '未深度采集';
+                    const svgPlaceholder = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="200" style="background-color:#f0f0f0"><text x="50%" y="50%" text-anchor="middle" dy=".3em" style="font-size:14px;fill:#999">暂无图片</text></svg>';
+                    const placeholderDataURL = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgPlaceholder);
+                    var coverImage = item.cover_image || item.cover || placeholderDataURL;
+                    var sourceUrl = item.source_url || item.url || '#';
+                    var saveButtonHtml = item.stored ? '<span class="status-badge status-completed">已存储</span>' : '<button class="layui-btn layui-btn-xs layui-btn-normal save-item-btn" data-id="' + item.id + '">存储</button>';
+                    
+                    resultsHtml += '<div class="window-item">';
+                    resultsHtml += '<input type="checkbox" class="item-checkbox" data-id="' + item.id + '" style="position: absolute; top: 10px; left: 10px; z-index: 10;">';
+                    resultsHtml += '<img class="window-cover" src=\'' + coverImage + '\' data-placeholder=\'' + placeholderDataURL + '\' referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=this.getAttribute(\'data-placeholder\');" onclick="window.open(\'' + sourceUrl + '\', \'_blank\')" alt="封面" loading="lazy">';
+                    resultsHtml += '<div class="window-content">';
+                    resultsHtml += '<div class="window-title">' + item.title + '</div>';
+                    resultsHtml += '<div class="window-source">来源: ' + (item.source || (window.__sourceSelection === 'baidu' ? '百度新闻' : '凤凰网')) + '</div>';
+                    resultsHtml += '<div class="window-actions">';
+                    resultsHtml += '<button class="layui-btn layui-btn-xs layui-btn-warm deep-crawl-btn" data-id="' + item.id + '">深度采集</button>';
+                    resultsHtml += saveButtonHtml;
+                    resultsHtml += '<span class="status-badge ' + statusClass + '">' + statusText + '</span>';
+                    resultsHtml += '</div>';
+                    resultsHtml += '</div>';
+                    resultsHtml += '</div>';
+                });
+            } else {
+                resultsHtml = '<div class="layui-elem-quote">未采集到任何数据</div>';
+            }
+            
+            $('#crawl-results').html(resultsHtml);
+            
+            // 绑定事件
+            bindItemEvents();
+        }
+        
+        // 绑定项目事件
+        function bindItemEvents() {
+            // 深度采集按钮点击事件
+            $('.deep-crawl-btn').click(function() {
+                var itemId = $(this).data('id');
+                var btn = $(this);
+                var statusBadge = btn.nextAll('.status-badge').eq(0);
+                
+                btn.text('采集ing...').attr('disabled', true);
+                
+                $.ajax({
+                    url: '{{ url_for('main.api_deep_crawl') }}',
+                    type: 'POST',
+                    data: {'crawl_data_id': itemId},
+                    success: function(data) {
+                        if (data.success) {
+                            btn.text('深度采集');
+                            btn.attr('disabled', false);
+                            statusBadge.removeClass('status-pending').addClass('status-completed').text('已深度采集');
+                            layer.msg('深度采集完成', {icon: 6});
+                        } else {
+                            btn.text('深度采集');
+                            btn.attr('disabled', false);
+                            layer.msg('深度采集失败: ' + data.message, {icon: 5});
+                        }
+                    },
+                    error: function() {
+                        btn.text('深度采集');
+                        btn.attr('disabled', false);
+                        layer.msg('深度采集请求失败', {icon: 5});
+                    }
+                });
+            });
+            
+            // 单个存储按钮点击事件
+            $('.save-item-btn').click(function() {
+                var itemId = $(this).data('id');
+                var btn = $(this);
+                
+                btn.text('存储中...').attr('disabled', true);
+                
+                $.ajax({
+                    url: '{{ url_for('main.api_save_data') }}',
+                    type: 'POST',
+                    data: {'data_ids[]': [itemId]},
+                    success: function(data) {
+                        if (data.success) {
+                            btn.replaceWith('<span class="status-badge status-completed">已存储</span>');
+                            layer.msg('存储成功！', {icon: 6});
+                        } else {
+                            btn.text('存储');
+                            btn.attr('disabled', false);
+                            layer.msg('存储失败: ' + data.message, {icon: 5});
+                        }
+                    },
+                    error: function() {
+                        btn.text('存储');
+                        btn.attr('disabled', false);
+                        layer.msg('存储请求失败', {icon: 5});
+                    }
+                });
+            });
+            
+            // 复选框点击事件
+            $('.item-checkbox').change(function() {
+                var itemId = $(this).data('id');
+                var isChecked = $(this).is(':checked');
+                
+                if (isChecked) {
+                    if (!selectedItems.includes(itemId)) {
+                        selectedItems.push(itemId);
+                    }
+                } else {
+                    selectedItems = selectedItems.filter(id => id !== itemId);
+                }
+                
+                updateSelectedCount();
+            });
+        }
+        
+        // 更新已选择计数
+        function updateSelectedCount() {
+            $('#selected-count').text('已选择 ' + selectedItems.length + ' 项');
+        }
+        
+        // 全选按钮点击事件
+        $('#select-all-btn').click(function() {
+            $('.item-checkbox').prop('checked', true);
+            selectedItems = [];
+            $('.item-checkbox').each(function() {
+                selectedItems.push($(this).data('id'));
+            });
+            updateSelectedCount();
+        });
+        
+        // 取消全选按钮点击事件
+        $('#select-none-btn').click(function() {
+            $('.item-checkbox').prop('checked', false);
+            selectedItems = [];
+            updateSelectedCount();
+        });
+        
+        // 批量存储按钮点击事件
+        $('#store-selected-btn').click(function(){
+            if (selectedItems.length === 0) {
+                layer.msg('请先选择要存储的数据项', {icon: 5});
+                return;
+            }
+            
+            layer.confirm('确定要将选中的 ' + selectedItems.length + ' 项数据存储到数据库吗？', function(index){
+                $.ajax({
+                    url: '{{ url_for('main.api_save_data') }}',
+                    type: 'POST',
+                    data: {'data_ids[]': selectedItems},
+                    success: function(data) {
+                        if (data.success) {
+                            layer.msg('存储成功！', {icon: 6});
+                            selectedItems = [];
+                            updateSelectedCount();
+                        } else {
+                            layer.msg('存储失败: ' + data.message, {icon: 5});
+                        }
+                    },
+                    error: function() {
+                        layer.msg('存储请求失败', {icon: 5});
+                    }
+                });
+                
+                layer.close(index);
+            });
+        });
+    });
+</script>
+{% endblock %}

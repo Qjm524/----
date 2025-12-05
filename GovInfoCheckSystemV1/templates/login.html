@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>政企智能舆情分析报系统 - 登录</title>
+    <!-- layui 样式 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='layui/css/layui.css') }}">
+    <!-- 自定义样式 -->
+    <style>
+        body {
+            background-color: #0f1b33;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-image: linear-gradient(135deg, #0f1b33 0%, #1a2a4a 100%);
+        }
+        
+        .login-container {
+            width: 420px;
+            padding: 40px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .login-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+        
+        .login-subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+        }
+        
+        .layui-form-item {
+            margin-bottom: 25px;
+        }
+        
+        .layui-form-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+        }
+        
+        .layui-input {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        
+        .layui-input:focus {
+            border-color: #1E9FFF;
+            box-shadow: 0 0 0 2px rgba(30, 159, 255, 0.2);
+        }
+        
+        .layui-input::-webkit-input-placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .layui-input:-moz-placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .layui-input::-moz-placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .layui-input:-ms-input-placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .layui-form-checkbox {
+            margin-right: 0;
+        }
+        
+        .layui-form-checkbox span {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .layui-form-checkbox[lay-skin="primary"] i {
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .layui-form-checkbox[lay-skin="primary"]:checked i {
+            background-color: #1E9FFF;
+            border-color: #1E9FFF;
+        }
+        
+        .layui-btn {
+            background-color: #1E9FFF;
+            border: none;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .layui-btn:hover {
+            background-color: #40a9ff;
+            box-shadow: 0 4px 12px rgba(30, 159, 255, 0.4);
+        }
+        
+        .forget-password {
+            float: right;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .forget-password:hover {
+            color: #1E9FFF;
+        }
+        
+        .copyright {
+            text-align: center;
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .login-container {
+                width: 90%;
+                padding: 30px 20px;
+            }
+            
+            .login-title {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2 class="login-title">欢迎登录</h2>
+        <p class="login-subtitle">请输入您的账号信息</p>
+        
+        <form class="layui-form" action="{{ url_for('main.login') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="layui-form-item">
+                <label class="layui-form-label">用户名</label>
+                <div class="layui-input-block">
+                    <input type="text" name="username" required  lay-verify="required" placeholder="请输入用户名" autocomplete="off" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">密码</label>
+                <div class="layui-input-block">
+                    <input type="password" name="password" required lay-verify="required" placeholder="请输入密码" autocomplete="off" class="layui-input">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <input type="checkbox" name="remember" lay-skin="primary" title="记住我">
+                    <a href="#" class="forget-password">忘记密码?</a>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-block">
+                    <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="login">登录</button>
+                </div>
+            </div>
+        </form>
+        
+        <div class="copyright">
+            © 2023 政企智能舆情分析报告生成智能体应用系统
+        </div>
+    </div>
+
+    <!-- layui 脚本 -->
+    <script src="{{ url_for('static', filename='layui/layui.js') }}"></script>
+    <script>
+        layui.use(['form', 'layer'], function() {
+            var form = layui.form;
+            var layer = layui.layer;
+            
+            // 表单验证
+            form.verify({
+                username: function(value, item) {
+                    if (value.length < 3) {
+                        return '用户名至少3个字符';
+                    }
+                },
+                password: function(value, item) {
+                    if (value.length < 6) {
+                        return '密码至少6个字符';
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

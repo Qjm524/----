@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}搜索结果 - 舆情信息核查系统{% endblock %}
+
+{% block content %}
+<div class="layui-container">
+    <div class="layui-row">
+        <div class="layui-col-md12">
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    <h2>搜索结果：{{ keyword }}</h2>
+                    <div class="layui-card-header-right">
+                        <span class="layui-badge layui-bg-blue">共 {{ news_list|length }} 条结果</span>
+                    </div>
+                </div>
+                <div class="layui-card-body">
+                    {% if news_list %}
+                    <div class="layui-collapse">
+                        {% for news in news_list %}
+                        <div class="layui-colla-item">
+                            <h2 class="layui-colla-title">
+                                {{ news['title'] }}
+                                <span class="layui-badge layui-bg-green layui-badge-rim">{{ news['source'] if news['source'] else '未知来源' }}</span>
+                            </h2>
+                            <div class="layui-colla-content">
+                                <div class="layui-row">
+                                    {% if news['cover'] %}
+                                    <div class="layui-col-md3">
+                                        {% set svgPlaceholder = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="200" style="background-color:#f0f0f0"><text x="50%" y="50%" text-anchor="middle" dy=".3em" style="font-size:14px;fill:#999">暂无图片</text></svg>' %}
+                                        {% set placeholderDataURL = 'data:image/svg+xml;charset=utf-8,' + svgPlaceholder|urlencode %}
+                                        <img src="{{ news['cover'] }}" alt="封面" style="max-width: 100%; height: auto; border-radius: 4px;" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='{{ placeholderDataURL }}'">
+                                    </div>
+                                    <div class="layui-col-md9">
+                                    {% else %}
+                                    <div class="layui-col-md12">
+                                    {% endif %}
+                                        <p><strong>URL：</strong><a href="{{ news['url'] }}" target="_blank">{{ news['url'] }}</a></p>
+                                        {% if news['abstract'] %}
+                                        <p><strong>摘要：</strong>{{ news['abstract'] }}</p>
+                                        {% endif %}
+                                        {% if news['time'] %}
+                                        <p><strong>发布时间：</strong>{{ news['time'] }}</p>
+                                        {% endif %}
+                                        <div class="layui-btn-container">
+                                            <button class="layui-btn layui-btn-sm layui-btn-primary">保存</button>
+                                            <button class="layui-btn layui-btn-sm layui-btn-warm">标记</button>
+                                            <button class="layui-btn layui-btn-sm layui-btn-danger">删除</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="layui-elem-quote">未找到相关结果</div>
+                    {% endif %}
+                    
+                    <div class="layui-form-item" style="margin-top: 20px;">
+                        <div class="layui-input-block">
+                            <a href="{{ url_for('main.search') }}" class="layui-btn">返回搜索</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    layui.use('element', function() {
+        var element = layui.element;
+        element.render('collapse');
+    });
+</script>
+{% endblock %}
